@@ -4,7 +4,7 @@ pipeline {
     }
 
     tools {
-        nodejs 'node'
+        nodejs 'node-22'
         xvfb 'gui-test'
         jdk 'jdk-semeru-21.0.3'
         maven 'maven-3.9.6'
