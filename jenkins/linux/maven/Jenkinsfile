@@ -78,7 +78,6 @@ pipeline {
         unsuccessful {
             echo 'Archiving failure screenshots...'
             archiveArtifacts artifacts: 'screenshots/maven/*.png', allowEmptyArchive: true
-            sh 'cat src/test/resources/maven/liberty-maven-test-wrapper-app/target/liberty/wlp/usr/servers/defaultServer/logs/messages.log || true'
         }
     }
 }
