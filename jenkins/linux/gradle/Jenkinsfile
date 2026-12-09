@@ -1,0 +1,75 @@
+pipeline {
+    agent {
+        label 'taas_image'
+    }
+
+    tools {
+        nodejs 'node-22'
+        xvfb 'gui-test'
+        jdk 'jdk-semeru-21.0.3'
+        maven 'maven-3.9.6'
+    }
+
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install UI Test Dependencies (XVFB)') {
+            steps {
+                sh 'sudo apt-get update -q'
+                sh 'sudo apt-get install -y dbus-x11 xvfb metacity at-spi2-core libatk1.0-0 libatk-bridge2.0-0 libgdk-pixbuf2.0-0 libgtk-3-0 libgbm-dev libnss3-dev libxss-dev'
+                sh 'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0'
+            }
+        }
+
+        stage('Build Extension') {
+            steps {
+                sh 'npm install'
+                sh 'npm install -g vsce'
+                sh 'npm run build'
+                sh 'npm run compile'
+                sh 'vsce package'
+            }
+        }
+
+        stage('Prepare Gradle Test Projects') {
+            steps {
+                sh 'npm run test-compile'
+                sh 'chmod -R 777 src/test/resources/maven src/test/resources/gradle'
+            }
+        }
+
+        stage('Run Gradle UI Tests') {
+            steps {
+                wrap([$class: 'Xvfb', installationName: 'gui-test', autoDisplayName: true, debug: true, parallelBuild: true, screen: '2048x1280x24']) {
+                    sh 'npm run test-gradle -- -u'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            githubNotify status: 'SUCCESS',
+                         description: 'Gradle UI tests passed',
+                         context: 'jenkins/gradle-ui-tests'
+        }
+        failure {
+            githubNotify status: 'FAILURE',
+                         description: 'Gradle UI tests failed',
+                         context: 'jenkins/gradle-ui-tests'
+            sh 'cat src/test/resources/gradle/liberty-gradle-test-wrapper-app/build/wlp/usr/servers/defaultServer/logs/messages.log || true'
+        }
+        unsuccessful {
+            echo 'Archiving failure screenshots...'
+            archiveArtifacts artifacts: 'screenshots/gradle/*.png', allowEmptyArchive: true
+        }
+    }
+}
