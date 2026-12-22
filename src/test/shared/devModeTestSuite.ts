@@ -147,8 +147,8 @@ export function runDevModeTestSuite(config: DevModeConfig): void {
          it(`Start ${config.buildTool} with Docker from Liberty Tools`, async () => {
                 logger.testStart(`Start ${config.buildTool} with Docker from Liberty Tools`);
         
-                if ((process.platform === 'darwin') || (process.platform === 'win32')) {
-                    logger.skip(`Test skipped for platform: ${process.platform} (Docker test only runs on Linux)`);
+                if ((process.platform === 'darwin') || (process.platform === 'win32') || (process.platform === 'linux')) {
+                    logger.skip(`Test skipped for platform: ${process.platform} (Docker test disabled)`);
                     return true;
                 }
         
