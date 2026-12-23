@@ -537,7 +537,36 @@ export async function waitForServerStart(serverStartString: string): Promise<boo
  */
 export async function waitForServerStop(serverStopString: string): Promise<boolean> {
     logger.info('Waiting for server to stop');
-    return await checkTerminalforServerState(serverStopString);
+    const stopped = await checkTerminalforServerState(serverStopString);
+    if (!stopped) {
+        return false;
+    }
+
+    // Dynamically wait for the dev mode process (Gradle/Maven) to finish terminating
+    // and print its build completion message before the next test runs.
+    const workbench = new Workbench();
+    const wait = getWaitHelper();
+    try {
+        await wait.forCondition(async () => {
+            clipboard.writeSync('');
+            await workbench.executeCommand('terminal select all');
+            const text = clipboard.readSync();
+            if (text.includes("BUILD SUCCESSFUL") || text.includes("BUILD SUCCESS") ||
+                text.includes("BUILD FAILED") || text.includes("BUILD FAILURE")) {
+                logger.info("Build tool process completed shutdown");
+                return true;
+            }
+            return;
+        }, {
+            timeout: seconds(15),
+            pollInterval: seconds(1),
+            message: "Build tool process did not log completion within 15 seconds"
+        });
+    } catch {
+        logger.info("Timed out waiting for build completion signal; falling back to brief settle delay");
+        await wait.sleep(2000);
+    }
+    return true;
 }
 
 /**
