@@ -297,11 +297,13 @@ export async function setCustomParameter(customParam: string) {
     // createQuickPick renders asynchronously and needs a moment before clicks land.
     await wait.sleep(2000);
 
-    await waitForSuccess(async () => {
-        const input = new InputBox();
-        await input.setText(customParam);
-        await input.confirm();
-    });
+    const input = new InputBox();
+    await input.setText(customParam);
+    await input.confirm();
+
+    // Give the extension time to create/show the terminal and send the dev mode
+    // command before the caller starts polling for server output.
+    await wait.sleep(5000);
 
 }
 
