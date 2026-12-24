@@ -43,6 +43,14 @@ pipeline {
             steps {
                 sh 'npm run test-compile'
                 sh 'chmod -R 777 src/test/resources/maven src/test/resources/gradle'
+                dir('src/test/resources/gradle/liberty-gradle-test-wrapper-app') {
+                    sh './gradlew libertyStart --no-daemon || true'
+                    sh './gradlew libertyStop --no-daemon || true'
+                }
+                dir('src/test/resources/gradle/liberty-gradle-9-test-wrapper-app') {
+                    sh './gradlew libertyStart --no-daemon || true'
+                    sh './gradlew libertyStop --no-daemon || true'
+                }
             }
         }
 
